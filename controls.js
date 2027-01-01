@@ -9,9 +9,8 @@ export function setupControls() {
         keys[e.key.toLowerCase()] = false;
     });
 
-    function bindButton(id, key) {
+    function bind(id, key) {
         const button = document.getElementById(id);
-
         if (!button) return;
 
         button.addEventListener('pointerdown', e => {
@@ -20,17 +19,19 @@ export function setupControls() {
             button.setPointerCapture(e.pointerId);
         });
 
-        const release = () => keys[key] = false;
+        const release = () => {
+            keys[key] = false;
+        };
 
         button.addEventListener('pointerup', release);
         button.addEventListener('pointercancel', release);
         button.addEventListener('lostpointercapture', release);
     }
 
-    bindButton('left', 'a');
-    bindButton('right', 'd');
-    bindButton('pedal', 'w');
-    bindButton('brake', 's');
+    bind('left', 'a');
+    bind('right', 'd');
+    bind('pedal', 'w');
+    bind('brake', 's');
 
     return keys;
 }
