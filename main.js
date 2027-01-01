@@ -1,29 +1,26 @@
 import * as THREE from 'three';
 import { createBike } from './bike.js';
-import { setupCamera, updateCamera } from './camera.js';
 import { setupControls } from './controls.js';
 import { createPhysics, updatePhysics } from './physics.js';
 import { createWorld } from './world.js';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 40, 300);
+scene.background = new THREE.Color(0x9bbbd0);
+scene.fog = new THREE.Fog(0x9bbbd0, 30, 220);
 
 const camera = new THREE.PerspectiveCamera(
-    85, window.innerWidth / window.innerHeight, 0.1, 1000
+    85, innerWidth / innerHeight, 0.1, 1000
 );
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-renderer.shadowMap.enabled = true;
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x536b37, 2));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x536044, 2));
 
 const sun = new THREE.DirectionalLight(0xffffff, 2);
-sun.position.set(30, 60, 20);
-sun.castShadow = true;
+sun.position.set(20, 40, -20);
 scene.add(sun);
 
 createWorld(scene);
@@ -31,39 +28,45 @@ createWorld(scene);
 const bikeParts = createBike(scene);
 const bike = bikeParts.bike;
 
-setupCamera(camera);
-
 const keys = setupControls();
 const physics = createPhysics();
 
-const clock = new THREE.Clock();
+camera.position.set(0, 1.35, 0);
+camera.rotation.order = 'YXZ';
 
-let distance = 0;
+const clock = new THREE.Clock();
 
 function animate() {
     requestAnimationFrame(animate);
 
-    const delta = Math.min(clock.getDelta(), 0.04);
+    const dt = Math.min(clock.getDelta(), 0.04);
 
-    updatePhysics(physics, keys, delta);
+    updatePhysics(physics, keys, dt);
 
     const speed = physics.speed;
     const steering = physics.steering;
 
-    distance += speed * delta;
+    // Bisikletin ilerlemesi
+    bike.position.z -= speed * dt;
 
-    bike.position.x += steering * speed * delta * 0.45;
+    // Bisikletin dönüşü
+    bike.position.x -= steering * speed * dt * 0.35;
     bike.position.x = THREE.MathUtils.clamp(bike.position.x, -4, 4);
+    bike.rotation.z = steering * 0.12;
 
-    bike.position.z = 0;
+    // Kamera bisikletin üzerinde
+    camera.position.set(
+        bike.position.x,
+        1.35 + bike.position.y,
+        bike.position.z
+    );
 
-    bike.rotation.z = -steering * 0.15;
+    camera.rotation.y = -steering * 0.025;
+    camera.rotation.z = steering * 0.05;
 
-    bikeParts.frontWheel.rotation.x -= speed * delta * 2;
-    bikeParts.rearWheel.rotation.x -= speed * delta * 2;
-
-    camera.position.x = bike.position.x;
-    updateCamera(camera, bike, speed, steering);
+    // Tekerlek animasyonu
+    bikeParts.frontWheel.rotation.x -= speed * dt * 2;
+    bikeParts.rearWheel.rotation.x -= speed * dt * 2;
 
     document.getElementById('speed').textContent =
         Math.round(speed * 3.6) + ' KM/H';
@@ -74,7 +77,7 @@ function animate() {
 animate();
 
 window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(innerWidth, innerHeight);
 });
